@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRINDER — Trova il tuo consorzio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red: #E8383A;
+    --orange: #F77F3A;
+    --gold: #F5C842;
+    --bg: #0D0D0F;
+    --surface: #161618;
+    --surface2: #1E1E22;
+    --border: #2A2A30;
+    --text: #F0EEE8;
+    --muted: #7A7A88;
+    --green: #3ECFA0;
+    --blue: #4A9FE8;
+  }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999; opacity: 0.3;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.2rem 2rem;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: rgba(13,13,15,0.92);
+    backdrop-filter: blur(12px); z-index: 100;
+  }
+
+  .logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.8rem;
+    background: linear-gradient(135deg, var(--red), var(--orange), var(--gold));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: -0.02em;
+  }
+
+  .logo span { font-style: italic; }
+
+  .tagline {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-top: 0.1rem;
+  }
+
+  .header-right { display: flex; gap: 1rem; align-items: center; }
+
+  .pill {
+    font-size: 0.7rem;
+    font-family: 'DM Mono', monospace;
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .pill:hover { border-color: var(--orange); color: var(--orange); }
+  .pill.active { background: var(--red); border-color: var(--red); color: white; }
+
+  /* ── HERO ── */
+  .hero {
+    text-align: center;
+    padding: 3.5rem 2rem 2rem;
+    position: relative;
+  }
+
+  .hero-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--orange);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .hero h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2.8rem, 7vw, 5rem);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    max-width: 800px;
+    margin: 0 auto 1rem;
+  }
+
+  .hero h1 em {
+    font-style: italic;
+    background: linear-gradient(135deg, var(--red), var(--orange));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  .hero-sub {
+    color: var(--muted);
+    font-size: 1rem;
+    max-width: 520px;
+    margin: 0 auto 2rem;
+    line-height: 1.6;
+    font-weight: 400;
+  }
+
+  .stats-row {
+    display: flex; gap: 2rem; justify-content: center; flex-wrap: wrap;
+    margin-bottom: 3rem;
+  }
+
+  .stat {
+    text-align: center;
+  }
+
+  .stat-n {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem;
+    color: var(--gold);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-top: 0.2rem;
+  }
+
+  /* ── SWIPE AREA ── */
+  .swipe-section {
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 0 1.5rem 3rem;
+    position: relative;
+  }
+
+  .card-stack {
+    position: relative;
+    height: 580px;
+    touch-action: none;
+  }
+
+  /* GHOST CARDS */
+  .card-ghost {
+    position: absolute;
+    inset: 0;
+    background: var(--surface2);
+    border-radius: 20px;
+    border: 1px solid var(--border);
+  }
+  .card-ghost:nth-child(1) { transform: translateY(8px) scale(0.96); opacity: 0.4; }
+  .card-ghost:nth-child(2) { transform: translateY(4px) scale(0.98); opacity: 0.6; }
+
+  /* MAIN CARD */
+  .card {
+    position: absolute;
+    inset: 0;
+    background: var(--surface);
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    cursor: grab;
+    transition: transform 0.08s ease, box-shadow 0.2s;
+    user-select: none;
+    touch-action: none;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+
+  .card.dragging { cursor: grabbing; transition: none; }
+
+  .card.swipe-right {
+    animation: swipeRight 0.45s ease forwards;
+  }
+  .card.swipe-left {
+    animation: swipeLeft 0.45s ease forwards;
+  }
+
+  @keyframes swipeRight {
+    to { transform: translateX(120%) rotate(20deg); opacity: 0; }
+  }
+  @keyframes swipeLeft {
+    to { transform: translateX(-120%) rotate(-20deg); opacity: 0; }
+  }
+
+  /* LIKE / NOPE BADGE */
+  .badge-like, .badge-nope {
+    position: absolute; top: 1.5rem;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 1.4rem;
+    letter-spacing: 0.1em;
+    padding: 0.3rem 0.8rem;
+    border-radius: 8px;
+    border: 3px solid;
+    opacity: 0;
+    transition: opacity 0.15s;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .badge-like {
+    left: 1.5rem;
+    color: var(--green);
+    border-color: var(--green);
+    transform: rotate(-15deg);
+  }
+
+  .badge-nope {
+    right: 1.5rem;
+    color: var(--red);
+    border-color: var(--red);
+    transform: rotate(15deg);
+  }
+
+  .card.show-like .badge-like { opacity: 1; }
+  .card.show-nope .badge-nope { opacity: 1; }
+
+  /* CARD HEADER */
+  .card-header {
+    padding: 1.4rem 1.4rem 1rem;
+    background: linear-gradient(180deg, var(--surface2) 0%, var(--surface) 100%);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .researcher-avatar {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--red), var(--orange));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem;
+    margin-bottom: 0.8rem;
+    flex-shrink: 0;
+  }
+
+  .researcher-meta { display: flex; gap: 1rem; align-items: flex-start; }
+  .researcher-info { flex: 1; }
+
+  .researcher-name {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.25rem;
+    line-height: 1.1;
+    margin-bottom: 0.2rem;
+  }
+
+  .researcher-role {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--orange);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .researcher-uni {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-top: 0.15rem;
+  }
+
+  .match-score {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    padding: 0.4rem 0.6rem;
+    background: rgba(62,207,160,0.12);
+    color: var(--green);
+    border-radius: 8px;
+    border: 1px solid rgba(62,207,160,0.25);
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .match-score .score-n {
+    font-size: 1.2rem;
+    font-weight: 600;
+    display: block;
+    line-height: 1.1;
+  }
+
+  /* CARD BODY */
+  .card-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.2rem 1.4rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 0.5rem;
+  }
+
+  .research-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1rem;
+    line-height: 1.4;
+    margin-bottom: 1.2rem;
+    font-style: italic;
+  }
+
+  .tags {
+    display: flex; flex-wrap: wrap; gap: 0.4rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .tag.hot { border-color: rgba(232,56,58,0.4); color: var(--red); background: rgba(232,56,58,0.07); }
+  .tag.cool { border-color: rgba(74,159,232,0.4); color: var(--blue); background: rgba(74,159,232,0.07); }
+
+  .seeking-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .seeking-text {
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--text);
+  }
+
+  .seeking-text strong {
+    color: var(--gold);
+  }
+
+  .metrics-row {
+    display: flex; gap: 0.6rem; margin-bottom: 1rem;
+  }
+
+  .metric {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem;
+    text-align: center;
+  }
+
+  .metric-val {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.1rem;
+    color: var(--gold);
+  }
+
+  .metric-key {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 0.15rem;
+  }
+
+  .fun-fact {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    border-left: 2px solid var(--border);
+    padding-left: 0.8rem;
+    line-height: 1.5;
+    margin-bottom: 1rem;
+    font-style: italic;
+  }
+
+  .fun-fact span { color: var(--orange); }
+
+  /* CARD FOOTER */
+  .card-footer {
+    padding: 1rem 1.2rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: center;
+    gap: 0.8rem;
+    flex-shrink: 0;
+    background: var(--surface);
+  }
+
+  .btn-action {
+    flex: 1;
+    max-width: 140px;
+    height: 56px;
+    border-radius: 14px;
+    border: 2px solid var(--border);
+    background: var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+    gap: 0.5rem;
+    font-size: 1rem;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  .btn-action:active { transform: scale(0.95); }
+  .btn-action.pass { border-color: rgba(232,56,58,0.5); color: var(--red); background: rgba(232,56,58,0.08); }
+  .btn-action.pass:active { background: rgba(232,56,58,0.2); }
+  .btn-action.like { border-color: rgba(62,207,160,0.5); color: var(--green); background: rgba(62,207,160,0.08); }
+  .btn-action.like:active { background: rgba(62,207,160,0.2); }
+  .btn-action.super { border-color: rgba(74,159,232,0.4); color: var(--blue); background: rgba(74,159,232,0.06); max-width: 56px; font-size: 1.3rem; }
+
+  /* PROGRESS INDICATOR */
+  .card-progress {
+    display: flex; gap: 0.3rem;
+    justify-content: center;
+    margin-top: 1rem;
+  }
+
+  .card-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: background 0.3s;
+  }
+
+  .card-dot.active { background: var(--orange); }
+  .card-dot.done { background: var(--muted); }
+
+  /* ── MATCH POPUP ── */
+  .match-popup {
+    position: fixed; inset: 0;
+    background: rgba(13,13,15,0.92);
+    backdrop-filter: blur(12px);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s;
+  }
+
+  .match-popup.show { opacity: 1; pointer-events: all; }
+
+  .match-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 2.5rem 2rem;
+    max-width: 360px;
+    width: 90%;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .match-box::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--red), var(--orange), var(--gold));
+  }
+
+  .match-boom {
+    font-size: 3rem; margin-bottom: 0.5rem;
+  }
+
+  .match-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.8rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .match-title em {
+    font-style: italic;
+    background: linear-gradient(135deg, var(--red), var(--orange));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  .match-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-bottom: 1.5rem;
+    line-height: 1.5;
+  }
+
+  .match-cta {
+    display: flex; flex-direction: column; gap: 0.7rem;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--red), var(--orange));
+    border: none;
+    border-radius: 10px;
+    padding: 0.85rem;
+    color: white;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.85rem;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-ghost:hover { border-color: var(--muted); color: var(--text); }
+
+  /* ── FEED / DISCOVER ── */
+  .section-nav {
+    display: flex; gap: 0; justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    width: fit-content;
+    margin: 0 auto 2.5rem;
+    overflow: hidden;
+  }
+
+  .sec-btn {
+    padding: 0.55rem 1.4rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .sec-btn.active { background: var(--surface2); color: var(--text); }
+
+  /* ── DISCLAIMER FOOTER ── */
+  .disclaimer {
+    text-align: center;
+    padding: 2rem;
+    border-top: 1px solid var(--border);
+    margin-top: 2rem;
+  }
+
+  .disclaimer p {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 580px;
+    margin: 0 auto;
+  }
+
+  .disclaimer strong { color: var(--orange); }
+
+  /* ── FILTER BAR ── */
+  .filter-bar {
+    display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap;
+    margin-bottom: 2rem;
+    padding: 0 1.5rem;
+  }
+
+  /* ── MATCHES LIST ── */
+  .matches-section {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 1.5rem 3rem;
+    display: none;
+  }
+
+  .matches-section.show { display: block; }
+
+  .match-row {
+    display: flex; gap: 1rem; align-items: center;
+    padding: 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 0.8rem;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .match-row:hover { border-color: var(--orange); }
+
+  .match-avatar {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+  }
+
+  .match-info { flex: 1; }
+  .match-name { font-weight: 700; font-size: 0.95rem; }
+  .match-detail { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: var(--muted); margin-top: 0.2rem; }
+
+  .match-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    background: rgba(245,200,66,0.12);
+    color: var(--gold);
+    border: 1px solid rgba(245,200,66,0.25);
+  }
+
+  /* ── SWIPE SECTION VISIBILITY ── */
+  .swipe-wrapper { display: block; }
+  .swipe-wrapper.hidden { display: none; }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    display: none;
+  }
+
+  .empty-state.show { display: block; }
+  .empty-emoji { font-size: 3rem; margin-bottom: 1rem; }
+  .empty-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+  .empty-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* ── PROFILE PAGE ── */
+  .profile-section {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 0 1.5rem 4rem;
+    display: none;
+  }
+  .profile-section.show { display: block; }
+
+  .profile-intro {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+  .profile-intro h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.8rem;
+    margin-bottom: 0.4rem;
+  }
+  .profile-intro p {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .form-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .form-block-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--orange);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 1.2rem;
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+
+  .form-row { margin-bottom: 1rem; }
+  .form-row:last-child { margin-bottom: 0; }
+
+  .form-label {
+    display: block;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.4rem;
+  }
+
+  .form-label .req { color: var(--red); }
+
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.7rem 0.9rem;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.88rem;
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--orange);
+  }
+  .form-textarea { min-height: 90px; resize: vertical; line-height: 1.5; }
+
+  .form-select option { background: var(--surface2); }
+
+  .form-hint {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    margin-top: 0.3rem;
+    font-style: italic;
+  }
+
+  .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 1rem; }
+
+  .checkbox-grid {
+    display: flex; flex-wrap: wrap; gap: 0.5rem;
+  }
+
+  .checkbox-pill {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .checkbox-pill.selected {
+    border-color: var(--orange);
+    color: var(--orange);
+    background: rgba(247,127,58,0.1);
+  }
+  .checkbox-pill.selected-hot {
+    border-color: var(--red);
+    color: var(--red);
+    background: rgba(232,56,58,0.1);
+  }
+
+  .avatar-grid {
+    display: flex; flex-wrap: wrap; gap: 0.6rem;
+  }
+  .avatar-choice {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .avatar-choice.selected {
+    border-color: var(--orange);
+    background: rgba(247,127,58,0.15);
+    transform: scale(1.1);
+  }
+
+  .warning-box {
+    background: rgba(232,56,58,0.08);
+    border: 1px solid rgba(232,56,58,0.25);
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+    margin-bottom: 1rem;
+  }
+  .warning-box p {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--red);
+    line-height: 1.6;
+  }
+
+  .submit-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--red), var(--orange));
+    border: none;
+    border-radius: 12px;
+    padding: 1rem;
+    color: white;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    margin-top: 0.5rem;
+  }
+  .submit-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .submit-btn:active { transform: translateY(0); }
+
+  .progress-bar-wrap {
+    height: 3px;
+    background: var(--border);
+    border-radius: 99px;
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--red), var(--orange));
+    border-radius: 99px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  /* preview card */
+  .preview-card {
+    background: var(--surface2);
+    border: 1px dashed var(--border);
+    border-radius: 14px;
+    padding: 1.2rem;
+    margin-top: 1rem;
+  }
+  .preview-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.58rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.8rem;
+  }
+  .preview-name {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.1rem;
+    margin-bottom: 0.2rem;
+  }
+  .preview-role {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--orange);
+  }
+
+  /* success state */
+  .success-overlay {
+    display: none;
+    text-align: center;
+    padding: 3rem 2rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    margin-bottom: 2rem;
+  }
+  .success-overlay.show { display: block; }
+  .success-emoji { font-size: 3rem; margin-bottom: 1rem; }
+  .success-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.6rem;
+    margin-bottom: 0.5rem;
+  }
+  .success-body {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    line-height: 1.8;
+    max-width: 400px;
+    margin: 0 auto;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div>
+    <div class="logo">PRIND<span>er</span></div>
+    <div class="tagline">Research Partner Network — MUR 2024</div>
+  </div>
+  <div class="header-right">
+    <div class="pill" id="profiloPill">🔬 Il mio profilo</div>
+    <div class="pill active" id="scopriPill">❤️ Scopri</div>
+    <div class="pill" id="matchesPill">💬 Match (3)</div>
+  </div>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-eyebrow">📋 Il network ufficioso dei consorzi PRIN</div>
+  <h1>Trova il tuo <em>co-PI</em><br>prima che lo faccia<br>qualcun altro</h1>
+  <p class="hero-sub">
+    Swipa i profili dei ricercatori, metti like ai loro progetti, 
+    costruisci consorzi. Tutto quello che il portale MUR non ti dice 
+    su come funziona davvero.
+  </p>
+  <div class="stats-row">
+    <div class="stat">
+      <div class="stat-n">1.847</div>
+      <div class="stat-label">Ricercatori attivi</div>
+    </div>
+    <div class="stat">
+      <div class="stat-n">€290M</div>
+      <div class="stat-label">Budget in gioco</div>
+    </div>
+    <div class="stat">
+      <div class="stat-n">23%</div>
+      <div class="stat-label">Tasso di successo PRIN</div>
+    </div>
+    <div class="stat">
+      <div class="stat-n">∞</div>
+      <div class="stat-label">Burocrazia</div>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<div class="section-nav">
+  <button class="sec-btn" id="btnProfilo">Il mio profilo</button>
+  <button class="sec-btn active" id="btnSwipe">Swipe</button>
+  <button class="sec-btn" id="btnMatches">I tuoi match</button>
+</div>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <div class="pill active">Tutti i SSD</div>
+  <div class="pill">Under 40</div>
+  <div class="pill">RTD-B</div>
+  <div class="pill">PA</div>
+  <div class="pill">Nord ↔ Sud</div>
+  <div class="pill">ERC-ready</div>
+</div>
+
+<!-- SWIPE WRAPPER -->
+<div class="swipe-wrapper" id="swipeWrapper">
+  <div class="swipe-section">
+    <div class="card-stack">
+
+      <!-- Ghost cards -->
+      <div class="card-ghost"></div>
+      <div class="card-ghost"></div>
+
+      <!-- CARD PRINCIPALE -->
+      <div class="card" id="mainCard">
+        <div class="badge-like">CONSORZIO! 🤝</div>
+        <div class="badge-nope">PASSA 👎</div>
+
+        <div class="card-header">
+          <div class="researcher-meta">
+            <div class="researcher-avatar" id="cardAvatar">🧬</div>
+            <div class="researcher-info">
+              <div class="researcher-name" id="cardName">Prof.ssa Giulia Ferretti</div>
+              <div class="researcher-role" id="cardRole">RTD-B · Biologia Molecolare · SSD BIO/11</div>
+              <div class="researcher-uni" id="cardUni">Università di Trento · 34 anni</div>
+            </div>
+            <div class="match-score">
+              <span class="score-n" id="cardScore">87%</span>
+              <div>match</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="section-label">Il mio progetto</div>
+          <div class="research-title" id="cardTitle">"Meccanismi di riprogrammazione epigenetica in cellule staminali sotto stress metabolico cronico"</div>
+
+          <div class="tags" id="cardTags">
+            <span class="tag hot">epigenetica</span>
+            <span class="tag hot">cellule staminali</span>
+            <span class="tag cool">metabolismo</span>
+            <span class="tag cool">single-cell RNA-seq</span>
+            <span class="tag">ATAC-seq</span>
+            <span class="tag">ChIP-seq</span>
+          </div>
+
+          <div class="section-label">Cosa cerco 👀</div>
+          <div class="seeking-box">
+            <div class="seeking-text" id="cardSeeking">
+              Cerco un <strong>co-PI da ateneo del Sud</strong> (preferibilmente Campania, Calabria o Sicilia) 
+              con competenze in proteomica o metabolomica. Idealmente RTD-B o PA, 
+              <strong>non già PI di un PRIN attivo</strong>. 
+              Disponibile a essere UR3 con budget ~60k. 
+              Il bando chiude tra <strong>47 giorni</strong>. 
+              Ho già il PI di Roma Sapienza.
+            </div>
+          </div>
+
+          <div class="metrics-row">
+            <div class="metric">
+              <div class="metric-val" id="cardH">14</div>
+              <div class="metric-key">h-index</div>
+            </div>
+            <div class="metric">
+              <div class="metric-val" id="cardPub">31</div>
+              <div class="metric-key">pubbl.</div>
+            </div>
+            <div class="metric">
+              <div class="metric-val" id="cardBudget">60k</div>
+              <div class="metric-key">budget UR</div>
+            </div>
+            <div class="metric">
+              <div class="metric-val" id="cardPrin">1</div>
+              <div class="metric-key">PRIN prec.</div>
+            </div>
+          </div>
+
+          <div class="fun-fact" id="cardFact">
+            <span>⚠️ Red flag:</span> È PI di un PRIN 2022 ancora in proroga. 
+            Ha comunque incluso un nuovo capitolo amm.vo nel budget.
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <button class="btn-action pass" id="btnPass">❌ Passa</button>
+          <button class="btn-action super" id="btnSuper">⭐</button>
+          <button class="btn-action like" id="btnLike">🤝 Consorzio</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- EMPTY STATE -->
+    <div class="empty-state" id="emptyState">
+      <div class="empty-emoji">📋</div>
+      <div class="empty-title">Hai visto tutti i profili</div>
+      <div class="empty-sub">
+        Nessun nuovo ricercatore nella tua area.<br>
+        Riprova dopo l'uscita del prossimo bando PRIN.<br>
+        (Stima: tra 6–18 mesi, vedi piano triennale MUR)
+      </div>
+    </div>
+
+    <!-- DOTS -->
+    <div class="card-progress" id="cardProgress"></div>
+
+  </div>
+</div>
+
+<!-- MATCHES SECTION -->
+<div class="matches-section" id="matchesSection">
+  <div class="match-row">
+    <div class="match-avatar" style="background:linear-gradient(135deg,#E8383A,#F77F3A)">🧫</div>
+    <div class="match-info">
+      <div class="match-name">Dr. Marco Esposito</div>
+      <div class="match-detail">PA · Virologia · Università di Napoli Federico II · RTD-B ↗</div>
+    </div>
+    <div class="match-tag">💬 Ha risposto</div>
+  </div>
+  <div class="match-row">
+    <div class="match-avatar" style="background:linear-gradient(135deg,#4A9FE8,#3ECFA0)">🔬</div>
+    <div class="match-info">
+      <div class="match-name">Prof.ssa Alessia Romano</div>
+      <div class="match-detail">PO · Chimica Organica · Politecnico di Milano</div>
+    </div>
+    <div class="match-tag">⏳ In attesa</div>
+  </div>
+  <div class="match-row">
+    <div class="match-avatar" style="background:linear-gradient(135deg,#F5C842,#F77F3A)">🧠</div>
+    <div class="match-info">
+      <div class="match-name">Dr. Luca Bertini</div>
+      <div class="match-detail">RTD-A · Neuroscienze · Università di Bologna · Under 35</div>
+    </div>
+    <div class="match-tag">🔥 Match reciproco</div>
+  </div>
+</div>
+
+<!-- MATCH POPUP -->
+<div class="match-popup" id="matchPopup">
+  <div class="match-box">
+    <div class="match-boom">🎉</div>
+    <div class="match-title">È un <em>Match!</em></div>
+    <div class="match-sub" id="matchSubText">
+      Tu e Prof.ssa Giulia Ferretti avete espresso interesse reciproco.<br><br>
+      <strong style="color:var(--gold)">Prossimi passi consigliati:</strong><br>
+      Mandate una email formale, aspettate 2 settimane,<br>
+      organizzate una call di "allineamento", poi decidete chi fa PI.
+    </div>
+    <div class="match-cta">
+      <button class="btn-primary">Scrivi ora (Apri Outlook)</button>
+      <button class="btn-ghost" id="closeMatch">Continua a swipare</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE SECTION -->
+<div class="profile-section" id="profileSection">
+
+  <div class="profile-intro">
+    <h2>Crea il tuo profilo</h2>
+    <p>Compilalo come se dovessi fare un bando.<br>Sarà valutato da un pannello anonimo di ricercatori delusi.</p>
+  </div>
+
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="formProgress"></div>
+  </div>
+
+  <div id="successOverlay" class="success-overlay">
+    <div class="success-emoji">🎉</div>
+    <div class="success-title">Profilo inviato!</div>
+    <div class="success-body">
+      Il tuo profilo è in fase di revisione.<br>
+      Riceverai una risposta entro <strong style="color:var(--gold)">8–24 mesi</strong>.<br><br>
+      Nel frattempo, puoi continuare a swipare.<br>
+      Ti raccomandiamo di non contare su questo progetto<br>
+      per la tua progressione di carriera.<br><br>
+      <span style="color:var(--red)">Nota bene:</span> il sistema non ha salvato nulla.<br>
+      Questa è una satira. Nessun dato è stato trasmesso a MUR.
+    </div>
+  </div>
+
+  <div id="profileForm">
+
+    <!-- IDENTITÀ -->
+    <div class="form-block">
+      <div class="form-block-title">👤 Identità accademica</div>
+
+      <div class="form-row">
+        <label class="form-label">Avatar <span class="req">*</span></label>
+        <div class="avatar-grid" id="avatarGrid">
+          <div class="avatar-choice selected" data-val="🧬">🧬</div>
+          <div class="avatar-choice" data-val="🔬">🔬</div>
+          <div class="avatar-choice" data-val="🧪">🧪</div>
+          <div class="avatar-choice" data-val="🔭">🔭</div>
+          <div class="avatar-choice" data-val="💻">💻</div>
+          <div class="avatar-choice" data-val="🌿">🌿</div>
+          <div class="avatar-choice" data-val="🧠">🧠</div>
+          <div class="avatar-choice" data-val="⚗️">⚗️</div>
+          <div class="avatar-choice" data-val="🐜">🐜</div>
+          <div class="avatar-choice" data-val="🦠">🦠</div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">Nome e cognome <span class="req">*</span></label>
+        <input class="form-input" id="inputName" type="text" placeholder="Es. Dr.ssa Maria Rossi" />
+      </div>
+
+      <div class="form-row-2">
+        <div>
+          <label class="form-label">Ruolo <span class="req">*</span></label>
+          <select class="form-select" id="inputRole">
+            <option value="">Seleziona...</option>
+            <option>RTD-A (precario)</option>
+            <option>RTD-B (precario ma ottimista)</option>
+            <option>PA (finalmente stabile)</option>
+            <option>PO (padrone dell'ateneo)</option>
+            <option>Assegnista (un giorno forse)</option>
+            <option>PhD (che ci faccio qui?)</option>
+            <option>Emerito (ancora in giro)</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Età</label>
+          <select class="form-select" id="inputAge">
+            <option value="">N/D</option>
+            <option>Under 35 (PRIN Giovani target)</option>
+            <option>35–40 (zona grigia)</option>
+            <option>40–50 (PRIN ordinario)</option>
+            <option>50+ (decido io chi è PI)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">Ateneo di afferenza <span class="req">*</span></label>
+        <input class="form-input" id="inputUni" type="text" placeholder="Es. Università degli Studi di Napoli Federico II" />
+        <div class="form-hint">Specifica se hai un doppio affiliazione — vale doppio nel consorzio</div>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">SSD / area disciplinare</label>
+        <input class="form-input" id="inputSSD" type="text" placeholder="Es. BIO/11, FIS/02, INF/01..." />
+      </div>
+    </div>
+
+    <!-- IL PROGETTO -->
+    <div class="form-block">
+      <div class="form-block-title">📄 Il progetto</div>
+
+      <div class="form-row">
+        <label class="form-label">Titolo del progetto <span class="req">*</span></label>
+        <input class="form-input" id="inputTitle" type="text" placeholder="Più lungo = più serio" />
+        <div class="form-hint">💡 Consiglio: inserisci almeno 3 buzzword tra AI, microbiota, quantum, climate, PNRR, One Health, blockchain, neuroscienze</div>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">Parole chiave trendy selezionate</label>
+        <div class="checkbox-grid" id="keywordGrid">
+          <div class="checkbox-pill" data-val="AI / Machine Learning">🤖 AI / ML</div>
+          <div class="checkbox-pill" data-val="Quantum">⚛️ Quantum</div>
+          <div class="checkbox-pill" data-val="Microbiota">🦠 Microbiota</div>
+          <div class="checkbox-pill" data-val="Climate Change">🌍 Climate</div>
+          <div class="checkbox-pill" data-val="PNRR-ready">📋 PNRR-ready</div>
+          <div class="checkbox-pill" data-val="One Health">🏥 One Health</div>
+          <div class="checkbox-pill" data-val="Blockchain">🔗 Blockchain</div>
+          <div class="checkbox-pill" data-val="Neuroscienze">🧠 Neuro</div>
+          <div class="checkbox-pill" data-val="Big Data">📊 Big Data</div>
+          <div class="checkbox-pill" data-val="Nanotech">🔬 Nanotech</div>
+          <div class="checkbox-pill" data-val="Gene Editing">✂️ Gene Editing</div>
+          <div class="checkbox-pill" data-val="Sostenibilità">♻️ Sostenibilità</div>
+        </div>
+        <div class="form-hint" id="keywordCount">0 selezionate — sotto 3 il tuo score scende</div>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">Abstract (max 300 parole, ma nessuno legge oltre la prima riga)</label>
+        <textarea class="form-textarea" id="inputAbstract" placeholder="Questo progetto innovativo e multidisciplinare si propone di..."></textarea>
+      </div>
+    </div>
+
+    <!-- COSA CERCHI -->
+    <div class="form-block">
+      <div class="form-block-title">❤️ Cosa cerchi in un partner</div>
+
+      <div class="form-row">
+        <label class="form-label">Ruolo desiderato nel consorzio</label>
+        <select class="form-select" id="inputWantRole">
+          <option value="">Non importa (mento)</option>
+          <option>Voglio essere PI (non tratto)</option>
+          <option>Accetto co-PI se gestisco il budget</option>
+          <option>Cerco PI affidabile, faccio UR</option>
+          <option>Qualsiasi cosa purché esca il bando</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">Provenienza geografica preferita del partner</label>
+        <div class="checkbox-grid" id="geoGrid">
+          <div class="checkbox-pill" data-val="Nord">🏔️ Nord (HPC, infrastrutture)</div>
+          <div class="checkbox-pill" data-val="Centro">🏛️ Centro (Sapienza, CNR)</div>
+          <div class="checkbox-pill" data-val="Sud">☀️ Sud (bilanciamento geografico)</div>
+          <div class="checkbox-pill" data-val="Isole">🏝️ Isole (bonus PNRR)</div>
+          <div class="checkbox-pill" data-val="Ovunque">🗺️ Ovunque (sono disperato/a)</div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">Budget UR che offri (€)</label>
+        <select class="form-select" id="inputBudget">
+          <option value="">Da definire (= il minimo)</option>
+          <option>20.000 (simbolico)</option>
+          <option>40.000 (dignitoso)</option>
+          <option>60.000 (serio)</option>
+          <option>80.000 (attraente)</option>
+          <option>100.000+ (ottieni chi vuoi)</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">Descrivi il partner ideale</label>
+        <textarea class="form-textarea" id="inputSeeking" placeholder="Cerco un/a collega con competenze in X, disponibile a gestire Y, preferibilmente già strutturato/a, con accesso a Z..."></textarea>
+      </div>
+    </div>
+
+    <!-- METRICHE -->
+    <div class="form-block">
+      <div class="form-block-title">📊 Le tue metriche</div>
+      <div class="form-row-2">
+        <div>
+          <label class="form-label">h-index</label>
+          <input class="form-input" id="inputH" type="number" min="0" placeholder="0" />
+        </div>
+        <div>
+          <label class="form-label">N. pubblicazioni</label>
+          <input class="form-input" id="inputPub" type="number" min="0" placeholder="0" />
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div>
+          <label class="form-label">PRIN precedenti</label>
+          <select class="form-select" id="inputPrin">
+            <option value="0">0 (primo rodeo)</option>
+            <option value="1">1 (sopravvissuto/a)</option>
+            <option value="2">2 (veterano/a)</option>
+            <option value="3+">3+ (non ho imparato)</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">ERC grants</label>
+          <select class="form-select">
+            <option>0 (aspiro)</option>
+            <option>1 StG (giovane promessa)</option>
+            <option>1 CoG (in ascesa)</option>
+            <option>1 AdG (intoccabile)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- RED/GREEN FLAG -->
+    <div class="form-block">
+      <div class="form-block-title">🚩 Red & Green flag (onestà richiesta)</div>
+      <div class="form-row">
+        <label class="form-label">Il tuo più grande red flag come partner</label>
+        <select class="form-select" id="inputRedFlag">
+          <option value="">Seleziona con onestà...</option>
+          <option>Non rispondo alle email tra agosto e settembre</option>
+          <option>Ho un PRIN in corso in proroga da 18 mesi</option>
+          <option>Il mio tecnico di lab è in malattia da 2 anni</option>
+          <option>Non ho mai scritto un D.1 nella mia vita</option>
+          <option>Cambio idea sul titolo ogni settimana</option>
+          <option>Il mio ufficio amministrativo è "difficile"</option>
+          <option>Voglio essere PI ma non voglio fare il PI</option>
+          <option>Ho messo il mio PhD come co-investigator senza dirglielo</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label class="form-label">Il tuo green flag</label>
+        <select class="form-select" id="inputGreenFlag">
+          <option value="">Seleziona...</option>
+          <option>Rispondo alle email entro 24h (lavorative)</option>
+          <option>Ho già scritto 40 pagine di introduzione</option>
+          <option>Conosco SIGLA meglio del mio ufficio</option>
+          <option>Ho un AO umano e competente</option>
+          <option>Non ho altri PRIN attivi (finalmente)</option>
+          <option>So fare una rendicontazione SAL da solo/a</option>
+          <option>Ho accesso a infrastrutture di interesse nazionale</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- LEGAL NOTE -->
+    <div class="warning-box">
+      <p>
+        ⚠️ Compilando questo form accetti che il tuo profilo satirico sia visibile 
+        ad altri ricercatori nel network. <strong>Nessun dato reale viene salvato.</strong> 
+        PRINDER non è responsabile per consorzi nati da questo sito, 
+        per budget mal distribuiti, o per la successiva perdita di amicizie accademiche.
+      </p>
+    </div>
+
+    <!-- PREVIEW -->
+    <div class="preview-card" id="previewCard">
+      <div class="preview-label">🪞 Anteprima della tua card</div>
+      <div style="display:flex;gap:0.8rem;align-items:center">
+        <div style="font-size:2rem" id="prevAvatar">🧬</div>
+        <div>
+          <div class="preview-name" id="prevName">Il tuo nome apparirà qui</div>
+          <div class="preview-role" id="prevRole">Ruolo · SSD · Ateneo</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="submit-btn" id="submitProfileBtn">
+      🚀 Pubblica il mio profilo
+    </button>
+
+  </div><!-- /#profileForm -->
+</div><!-- /.profile-section -->
+
+<!-- DISCLAIMER -->
+<div class="disclaimer">
+  <p>
+    <strong>PRINDER</strong> è un progetto satirico che critica le dinamiche informali 
+    della ricerca accademica italiana. Tutti i profili sono fictizi. 
+    Qualsiasi somiglianza con ricercatori reali, viventi o in attesa di finanziamento, 
+    è puramente casuale e probabilmente inevitabile. 
+    PRINDER non è affiliato con MUR, ANVUR, o qualsiasi ente che abbia ancora un portale 
+    funzionante. Budget: €0. Approvato da zero commissioni di valutazione.
+  </p>
+</div>
+
+<script>
+const profiles = [
+  {
+    avatar: '🧬', name: 'Prof.ssa Giulia Ferretti',
+    role: 'RTD-B · Biologia Molecolare · SSD BIO/11',
+    uni: 'Università di Trento · 34 anni',
+    score: '87%',
+    title: '"Meccanismi di riprogrammazione epigenetica in cellule staminali sotto stress metabolico cronico"',
+    tags: [['epigenetica','hot'],['cellule staminali','hot'],['metabolismo','cool'],['single-cell RNA-seq','cool'],['ATAC-seq',''],['ChIP-seq','']],
+    seeking: 'Cerco un <strong>co-PI da ateneo del Sud</strong> (preferibilmente Campania, Calabria o Sicilia) con competenze in proteomica o metabolomica. Idealmente RTD-B o PA, <strong>non già PI di un PRIN attivo</strong>. Disponibile a essere UR3 con budget ~60k. Il bando chiude tra <strong>47 giorni</strong>. Ho già il PI di Roma Sapienza.',
+    h: 14, pub: 31, budget: '60k', prin: 1,
+    fact: '⚠️ Red flag: È PI di un PRIN 2022 ancora in proroga. Ha comunque incluso un nuovo capitolo amm.vo nel budget.'
+  },
+  {
+    avatar: '🔭', name: 'Dr. Stefano Vitali',
+    role: 'RTD-A · Fisica Teorica · SSD FIS/02',
+    uni: 'Sapienza Università di Roma · 31 anni',
+    score: '72%',
+    title: '"Geometria della spazio-tempo discreta: approcci tensoriali alla gravità quantistica a loop"',
+    tags: [['quantum gravity','hot'],['tensor networks','hot'],['LQG','cool'],['Python',''],['HPC','']],
+    seeking: 'Cerco qualsiasi cosa. Letteralmente. <strong>Disponibile a tutte le UR</strong>, anche UR4. Sono RTD-A scadenza giugno, ho bisogno di un\'affiliazione. Il tema del progetto è negoziabile. <strong>Ho già scritto 11 pagine di introduzione.</strong>',
+    h: 6, pub: 12, budget: '40k', prin: 0,
+    fact: '💡 Green flag: Risponde alle email entro 10 minuti. Anche alle 2 di notte. Soprattutto alle 2 di notte.'
+  },
+  {
+    avatar: '🧪', name: 'Prof. Antonio De Luca',
+    role: 'PA · Chimica Farmaceutica · SSD CHIM/08',
+    uni: 'Università di Bari · 47 anni',
+    score: '61%',
+    title: '"Sintesi e caratterizzazione di nuovi inibitori selettivi di chinasi oncogeniche per approcci terapeutici mirati"',
+    tags: [['drug design','hot'],['kinase inhibitors','hot'],['QSAR','cool'],['NMR',''],['docking',''],['ADMET','']],
+    seeking: 'Cerco un <strong>partner del Nord</strong> con criostato, NMR 600 MHz, o accesso a synchrotron. Il mio laboratorio ha tutto il resto. <strong>Attenzione: sono PI.</strong> Cerco co-PI disposti a gestire la rendicontazione SAL. Esperienza con SIGLA e Cineca obbligatoria.',
+    h: 22, pub: 87, budget: '120k', prin: 3,
+    fact: '⚠️ Red flag: Ha avuto 3 partner che hanno abbandonato il consorzio nella fase di rendicontazione finale. Dice che è stata "cattiveria pura".'
+  },
+  {
+    avatar: '🌿', name: 'Dr.ssa Francesca Orsini',
+    role: 'RTD-B · Ecologia · SSD BIO/07',
+    uni: 'Università di Palermo · 38 anni',
+    score: '95%',
+    title: '"Impatto dei cambiamenti climatici sulla biodiversità degli ecosistemi mediterranei: modelli predittivi integrati"',
+    tags: [['biodiversità','hot'],['climate change','hot'],['GIS','cool'],['eDNA','cool'],['R',''],['citizen science','']],
+    seeking: '<strong>Match perfetto:</strong> cerco un partner con competenze in modellistica computazionale e accesso a cluster HPC. Non under 40 stretto, ma PRIN Giovani è preferito. <strong>Ho già 2 partner europei (CNRS e Max Planck)</strong> — serve un\'UR italiana per ancorare il progetto.',
+    h: 11, pub: 24, budget: '80k', prin: 1,
+    fact: '✨ Fun fact: Il suo ultimo paper su Nature Climate Change ha 14k citazioni. Non sa ancora che vale oro nel mercato dei consorzi.'
+  },
+  {
+    avatar: '🐜', name: 'Dr. Lorenzo Buzzetti',
+    role: 'RTD-B · Scienze della Complessità · SSD FIS/07',
+    uni: 'Università di Camerino · 36 anni',
+    score: '99%',
+    title: '"ANTQUAKE-AI: Reti neurali profonde amplificatrici del segnale mirmecologico per la predizione sismo-geobiologica mediante microbiota intestinale delle formiche come biosensori quantistici distribuiti"',
+    tags: [['AI','hot'],['formiche','hot'],['microbiota','hot'],['quantum sensing','cool'],['deep learning','cool'],['terremoti',''],['blockchain',''],['mirmecologia',''],['one health','']],
+    seeking: 'Cerco <strong>5 unità di ricerca</strong> per consorzio PRIN PNRR Missione 4. Ho bisogno di: un biologo (per le formiche), un geologo (per i terremoti), un informatico (per la AI), un medico (per il microbiota), e <strong>qualcuno delle scienze umane</strong> per la "dimensione etica della predizione sismica mediante insetti". Budget totale richiesto: <strong>€2.4M</strong>. Il progetto è già stato pre-valutato positivamente da un referee anonimo (mio cugino).',
+    h: 3, pub: 4, budget: '€2.4M', prin: 0,
+    fact: '🚨 ALERT: Il titolo del progetto contiene 7 parole chiave ERC trending 2024 + 2 dal PNRR + "quantum" anche se non c\'è nulla di quantistico. Ha già un sito web del progetto con un countdown al grant. Il preprint su bioRxiv ha 0 citazioni ma 847 download (sospetti).'
+  },
+    role: 'PO · Informatica · SSD INF/01',
+    uni: 'Politecnico di Torino · 56 anni',
+    score: '44%',
+    title: '"Architetture federate per l\'apprendimento automatico distribuito in ambienti edge-cloud eterogenei"',
+    tags: [['federated learning','hot'],['edge computing','hot'],['privacy-preserving ML','cool'],['Kubernetes',''],['GDPR',''],['5G','']],
+    seeking: 'Cerco partner per completare il consorzio. <strong>Ruolo di PI già assegnato a me stesso.</strong> Budget suddiviso equamente (70% a Torino). Cercasi specificamente: qualcuno con laboratorio per "uso strumentazione" e qualcuno in area umanistica per "interdisciplinarietà". Non è necessario che abbiano letto il titolo del progetto.',
+    h: 31, pub: 142, budget: '180k', prin: 5,
+    fact: '🚩 Red flag multipli: Il suo ultimo PhD student ha cambiato settore. Le sue email iniziano con "Caro/a Collega" e terminano con "Distinti saluti, Prof. Roberto Neri (P.I.)".'
+  }
+];
+
+let currentIndex = 0;
+const popup = document.getElementById('matchPopup');
+const progress = document.getElementById('cardProgress');
+const matchSub = document.getElementById('matchSubText');
+
+function buildProgress() {
+  progress.innerHTML = '';
+  profiles.forEach((_, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'card-dot' + (i === currentIndex ? ' active' : i < currentIndex ? ' done' : '');
+    progress.appendChild(dot);
+  });
+}
+
+function loadCard(i) {
+  const c = getCard();
+  if (i >= profiles.length) {
+    if (c) c.style.display = 'none';
+    document.getElementById('emptyState').classList.add('show');
+    progress.style.display = 'none';
+    return;
+  }
+  const p = profiles[i];
+  document.getElementById('cardAvatar').textContent = p.avatar;
+  document.getElementById('cardName').textContent = p.name;
+  document.getElementById('cardRole').textContent = p.role;
+  document.getElementById('cardUni').textContent = p.uni;
+  document.getElementById('cardScore').textContent = p.score;
+  document.getElementById('cardTitle').textContent = p.title;
+  document.getElementById('cardSeeking').innerHTML = p.seeking;
+  document.getElementById('cardH').textContent = p.h;
+  document.getElementById('cardPub').textContent = p.pub;
+  document.getElementById('cardBudget').textContent = p.budget;
+  document.getElementById('cardPrin').textContent = p.prin;
+  document.getElementById('cardFact').innerHTML = p.fact;
+
+  const tagsEl = document.getElementById('cardTags');
+  tagsEl.innerHTML = '';
+  p.tags.forEach(([label, cls]) => {
+    const span = document.createElement('span');
+    span.className = 'tag' + (cls ? ' ' + cls : '');
+    span.textContent = label;
+    tagsEl.appendChild(span);
+  });
+
+  if (c) {
+    c.style.display = 'flex';
+    c.style.transform = '';
+    c.style.opacity = '';
+    c.classList.remove('swipe-right','swipe-left','show-like','show-nope','dragging');
+  }
+  buildProgress();
+}
+
+function doSwipe(dir) {
+  if (currentIndex >= profiles.length) return;
+  const c = getCard();
+  if (!c) return;
+
+  const isLike = dir === 'right';
+  c.classList.add(isLike ? 'swipe-right' : 'swipe-left');
+
+  // Show match popup on like with some profiles
+  if (isLike && (currentIndex === 0 || currentIndex === 3 || profiles[currentIndex]?.score === '99%')) {
+    const name = profiles[currentIndex].name;
+    matchSub.innerHTML = `Tu e <strong>${name}</strong> avete espresso interesse reciproco.<br><br>
+      <strong style="color:var(--gold)">Prossimi passi consigliati:</strong><br>
+      Mandate una email formale, aspettate 2 settimane,<br>
+      organizzate una call di "allineamento", poi decidete chi fa PI.`;
+    setTimeout(() => { popup.classList.add('show'); }, 400);
+  }
+
+  setTimeout(() => {
+    currentIndex++;
+    loadCard(currentIndex);
+  }, 450);
+}
+
+// Buttons
+document.getElementById('btnLike').addEventListener('click', () => doSwipe('right'));
+document.getElementById('btnPass').addEventListener('click', () => doSwipe('left'));
+document.getElementById('btnSuper').addEventListener('click', () => {
+  // Super like - show popup immediately
+  const name = profiles[currentIndex]?.name;
+  if (name) {
+    matchSub.innerHTML = `⭐ Hai mandato un <strong>Super Like</strong> a <strong>${name}</strong>!<br><br>
+      Questo equivale a mandargli un'email con oggetto<br>"Collaborazione PRIN — proposta urgente" alle 23:47.`;
+    popup.classList.add('show');
+    setTimeout(() => { doSwipe('right'); }, 100);
+  }
+});
+
+document.getElementById('closeMatch').addEventListener('click', () => { popup.classList.remove('show'); });
+
+function getCard() { return document.getElementById('mainCard'); }
+
+// Nav tabs
+const swipeWrapper = document.getElementById('swipeWrapper');
+const matchesSection = document.getElementById('matchesSection');
+const profileSection = document.getElementById('profileSection');
+const filterBar = document.querySelector('.filter-bar');
+
+function showTab(tab) {
+  swipeWrapper.classList.add('hidden');
+  matchesSection.classList.remove('show');
+  profileSection.classList.remove('show');
+  filterBar.style.display = 'none';
+  document.querySelectorAll('.sec-btn, .pill').forEach(b => b.classList.remove('active'));
+
+  if (tab === 'swipe') {
+    swipeWrapper.classList.remove('hidden');
+    filterBar.style.display = 'flex';
+    document.getElementById('btnSwipe').classList.add('active');
+    document.getElementById('scopriPill').classList.add('active');
+  } else if (tab === 'matches') {
+    matchesSection.classList.add('show');
+    document.getElementById('btnMatches').classList.add('active');
+    document.getElementById('matchesPill').classList.add('active');
+  } else if (tab === 'profile') {
+    profileSection.classList.add('show');
+    document.getElementById('btnProfilo').classList.add('active');
+    document.getElementById('profiloPill').classList.add('active');
+  }
+}
+
+document.getElementById('btnSwipe').addEventListener('click', () => showTab('swipe'));
+document.getElementById('btnMatches').addEventListener('click', () => showTab('matches'));
+document.getElementById('btnProfilo').addEventListener('click', () => showTab('profile'));
+document.getElementById('matchesPill').addEventListener('click', () => showTab('matches'));
+document.getElementById('profiloPill').addEventListener('click', () => showTab('profile'));
+document.getElementById('scopriPill').addEventListener('click', () => showTab('swipe'));
+
+// ── PROFILE FORM LOGIC ──
+
+// Avatar picker
+let selectedAvatar = '🧬';
+document.getElementById('avatarGrid').addEventListener('click', e => {
+  const ch = e.target.closest('.avatar-choice');
+  if (!ch) return;
+  document.querySelectorAll('.avatar-choice').forEach(a => a.classList.remove('selected'));
+  ch.classList.add('selected');
+  selectedAvatar = ch.dataset.val;
+  updatePreview();
+});
+
+// Keyword pills
+let selectedKeywords = [];
+document.getElementById('keywordGrid').addEventListener('click', e => {
+  const p = e.target.closest('.checkbox-pill');
+  if (!p) return;
+  const v = p.dataset.val;
+  if (selectedKeywords.includes(v)) {
+    selectedKeywords = selectedKeywords.filter(x => x !== v);
+    p.classList.remove('selected', 'selected-hot');
+  } else {
+    selectedKeywords.push(v);
+    p.classList.add(selectedKeywords.length > 4 ? 'selected-hot' : 'selected');
+  }
+  const cnt = selectedKeywords.length;
+  const msg = cnt === 0 ? '0 selezionate — sotto 3 il tuo score scende' :
+              cnt < 3 ? `${cnt} selezionate — aggiungi ancora qualcosa` :
+              cnt < 6 ? `${cnt} selezionate — buon equilibrio tra serietà e hype` :
+              cnt < 9 ? `⚠️ ${cnt} selezionate — stai diventando il profilo supercazzola` :
+              `🚨 ${cnt} selezionate — sei ufficialmente il profilo ANTQUAKE-AI`;
+  document.getElementById('keywordCount').textContent = msg;
+  updateProgress();
+});
+
+// Geo pills
+document.getElementById('geoGrid').addEventListener('click', e => {
+  const p = e.target.closest('.checkbox-pill');
+  if (!p) return;
+  p.classList.toggle('selected');
+});
+
+// Live preview
+function updatePreview() {
+  const name = document.getElementById('inputName').value || 'Il tuo nome apparirà qui';
+  const role = document.getElementById('inputRole').value || 'Ruolo';
+  const uni = document.getElementById('inputUni').value || 'Ateneo';
+  const ssd = document.getElementById('inputSSD').value || 'SSD';
+  document.getElementById('prevAvatar').textContent = selectedAvatar;
+  document.getElementById('prevName').textContent = name;
+  document.getElementById('prevRole').textContent = `${role} · ${ssd} · ${uni}`;
+}
+
+['inputName','inputRole','inputUni','inputSSD'].forEach(id => {
+  document.getElementById(id)?.addEventListener('input', updatePreview);
+  document.getElementById(id)?.addEventListener('change', updatePreview);
+});
+
+// Progress bar
+function updateProgress() {
+  const fields = ['inputName','inputRole','inputUni','inputTitle','inputAbstract','inputSeeking'];
+  const filled = fields.filter(id => document.getElementById(id)?.value?.trim()).length;
+  const kwBonus = Math.min(selectedKeywords.length / 3, 1);
+  const pct = Math.round(((filled / fields.length) * 0.8 + kwBonus * 0.2) * 100);
+  document.getElementById('formProgress').style.width = pct + '%';
+}
+
+document.querySelectorAll('.form-input, .form-select, .form-textarea').forEach(el => {
+  el.addEventListener('input', updateProgress);
+  el.addEventListener('change', updateProgress);
+});
+
+// Submit
+document.getElementById('submitProfileBtn').addEventListener('click', () => {
+  const name = document.getElementById('inputName').value.trim();
+  if (!name) {
+    document.getElementById('inputName').focus();
+    document.getElementById('inputName').style.borderColor = 'var(--red)';
+    setTimeout(() => document.getElementById('inputName').style.borderColor = '', 1500);
+    return;
+  }
+  document.getElementById('profileForm').style.display = 'none';
+  document.getElementById('successOverlay').classList.add('show');
+  document.getElementById('formProgress').style.width = '100%';
+
+  // Add them to the swipe deck!
+  const role = document.getElementById('inputRole').value || 'Ricercatore/ice';
+  const uni = document.getElementById('inputUni').value || 'Ateneo ignoto';
+  const ssd = document.getElementById('inputSSD').value || 'SSD N/D';
+  const title = document.getElementById('inputTitle').value || '"Titolo da definire"';
+  const seeking = document.getElementById('inputSeeking').value || 'Cerco qualcuno. Chiunque.';
+  const h = document.getElementById('inputH').value || '?';
+  const pub = document.getElementById('inputPub').value || '?';
+  const budget = document.getElementById('inputBudget').value || 'N/D';
+  const prin = document.getElementById('inputPrin').value || '0';
+  const redFlag = document.getElementById('inputRedFlag').value || 'Non ha selezionato nulla (red flag)';
+  const greenFlag = document.getElementById('inputGreenFlag').value || 'Ottimismo cieco';
+
+  profiles.unshift({
+    avatar: selectedAvatar, name, role: `${role} · ${ssd}`, uni, score: '??%',
+    title: `"${title}"`,
+    tags: selectedKeywords.slice(0,6).map((k,i) => [k, i<2?'hot':i<4?'cool':'']),
+    seeking: seeking + ` <strong>(Profilo utente — appena aggiunto!)</strong>`,
+    h, pub, budget: budget.replace('€','').replace('.000','k') || 'N/D', prin,
+    fact: `🟢 Green flag: ${greenFlag} · 🚩 Red flag: ${redFlag}`
+  });
+
+  // Reset index so they appear first
+  currentIndex = 0;
+  document.getElementById('emptyState').classList.remove('show');
+  card.style.display = 'flex';
+  progress.style.display = 'flex';
+  loadCard(0);
+});
+
+// Init
+loadCard(0);
+</script>
+</body>
+</html>
